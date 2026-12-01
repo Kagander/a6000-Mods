@@ -30,8 +30,21 @@ import java.net.Socket;
  */
 public class ModsActivity extends Activity {
     static final int SC_UP = 103, SC_DOWN = 108, SC_S2 = 518, SC_AEL = 532, SC_MENU = 514, SC_MENU2 = 229;
-    static final String[] ITEMS = { "Install mods", "Status", "Remove mods", "Quit" };
-    static final String[] CMDS = { "install", "status", "revert", null };
+    static final String[] ITEMS = { "Install mods", "Status", "Remove mods", "About", "Quit" };
+    static final String[] CMDS = { "install", "status", "revert", "about", null };
+
+    static final String CREDITS =
+        "A6K Mods credits\n\n"
+      + "Root shell service: OpenMemories-Tweak by ma1co (MIT, 2016)\n"
+      + "  github.com/ma1co/OpenMemories-Tweak\n"
+      + "  The installer uses the telnet service this app already needs.\n\n"
+      + "Camera native code: OpenMemories-Platform by ma1co (MIT)\n"
+      + "  github.com/ma1co/OpenMemories-Platform\n\n"
+      + "Mods: bionz-x-research by ivica00 (MIT)\n"
+      + "  github.com/ivica00/bionz-x-research (PhotonBin 6MP, Classic Chrome)\n\n"
+      + "ISP look kit (LogC3, S-Log2, Black & White): voxivoid\n"
+      + "  github.com/voxivoid/a6000-qemu\n\n"
+      + "Sony-PMCA-RE by ma1co, used to install this app.";
 
     private TextView[] rows;
     private TextView out;
@@ -110,6 +123,7 @@ public class ModsActivity extends Activity {
 
     private void choose() {
         if (CMDS[sel] == null) { finish(); return; }
+        if ("about".equals(CMDS[sel])) { out.setText(CREDITS); return; }
         if (busy) return;
         busy = true;
         out.setText("Running \"" + ITEMS[sel] + "\" ...\n");

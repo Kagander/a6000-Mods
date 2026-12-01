@@ -71,3 +71,12 @@ compiler had auto-vectorised a `memset`.
   boot. Install, LogC3, a PhotonBin shot and revert all worked.
 - **Not tested yet on a real camera.** The mods are verified on a real a6000 with the Python
   installers, but this app and its native installer are not.
+
+## Credits and licences
+
+- **OpenMemories-Tweak** by ma1co, MIT (2016), [github.com/ma1co/OpenMemories-Tweak](https://github.com/ma1co/OpenMemories-Tweak).
+  This app uses the telnet service that Tweak's Developer tab starts. Tweak's licence text is kept in `LICENSE-OpenMemories-Tweak.txt`.
+- **OpenMemories-Platform** by ma1co, MIT, [github.com/ma1co/OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform). Its licence is MIT as stated on its GitHub page; the full text is in its repository.
+- **bionz-x-research** by ivica00, MIT, [github.com/ivica00/bionz-x-research](https://github.com/ivica00/bionz-x-research): PhotonBin 6MP, the Classic Chrome curve and matrix, and the Mods menu design.
+- **ISP look kit** by voxivoid, [github.com/voxivoid/a6000-qemu](https://github.com/voxivoid/a6000-qemu): LogC3, S-Log2 and Black & White ISP addresses and generators.
+- **Sony-PMCA-RE** by ma1co, used to install the app.
