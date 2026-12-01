@@ -83,8 +83,8 @@ standalone build, with the safety evidence, in `docs/standalone-safety-check.md`
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE). The projects this builds on are MIT too, and their licence texts
-are kept beside it.
+MIT, see [`LICENSE`](LICENSE). The projects this builds on are MIT too; [`NOTICE.md`](NOTICE.md)
+lists them and what each one contributed.
 
 ## Credits and licences
 

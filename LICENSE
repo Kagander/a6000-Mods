@@ -19,16 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This project builds on, and redistributes nothing from, the following MIT-licensed
-projects; their own licence texts are kept alongside this file:
-
-  OpenMemories-Tweak      by ma1co   -> LICENSE-OpenMemories-Tweak.txt
-  OpenMemories-Platform   by ma1co   -> LICENSE-OpenMemories-Platform.txt
-  bionz-x-research        by ivica00 -> https://github.com/ivica00/bionz-x-research
-
-"Sony", "α", "ILCE" and "BIONZ" are trademarks of their respective owners. This
-project is not affiliated with, endorsed or sponsored by Sony Group Corporation.
-It contains no Sony firmware, binaries or device dumps.
