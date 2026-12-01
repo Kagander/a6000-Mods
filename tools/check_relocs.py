@@ -11,8 +11,8 @@ def parse(h, tag):
     return bytearray(code), rel
 
 def apply(code, rel, bases):
-    nom = [g.NOMINAL[k] for k in ("ptp", "obj", "mpd", "vu", "hapi", "mpr")]
-    live = [bases[k] for k in ("ptp", "obj", "mpd", "vu", "hapi", "mpr")]
+    nom = [g.NOMINAL[k] for k in ("ptp", "obj", "mpd", "vu")]
+    live = [bases[k] for k in ("ptp", "obj", "mpd", "vu")]
     for off, lib, kind in rel:
         d = (live[lib] - nom[lib]) & 0xffffffff
         if kind == 0:
@@ -30,10 +30,10 @@ h = open(os.path.join(g.ROOT, "native/payloads.h")).read()
 tmp = tempfile.mkdtemp(prefix="chk_")
 ok = True
 for n, bases in enumerate([   # bases seen in the emulator and on the camera, plus odd ones
-    {"ptp": 0x07df4000, "obj": 0x059c6000, "mpd": 0x08720000, "vu": 0x1681f000, "hapi": 0x0c96e000, "mpr": 0x06aad000},
-    {"ptp": 0x07e8d000, "obj": 0x05929000, "mpd": 0x0b9cd000, "vu": 0x1667c000, "hapi": 0x0c548000, "mpr": 0x06ab5000},
-    {"ptp": 0x40001000, "obj": 0x00402000, "mpd": 0x7fff0000, "vu": 0x00008000, "hapi": 0x12345000, "mpr": 0x0abcd000}]):
-    for tag, builder in (("MM", g.build_menu), ("PB", g.build_pb)):
+    {"ptp": 0x07df4000, "obj": 0x059c6000, "mpd": 0x08720000, "vu": 0x1681f000},
+    {"ptp": 0x07e8d000, "obj": 0x05929000, "mpd": 0x0b9cd000, "vu": 0x1667c000},
+    {"ptp": 0x40001000, "obj": 0x00402000, "mpd": 0x7fff0000, "vu": 0x00008000}]):
+    for tag, builder in (("MM", g.build_menu),):
         code, rel = parse(h, tag)
         want, _ = g.load(tmp + "/%s%d" % (tag, n), builder(bases, tmp + "/%s%d" % (tag, n)))
         got = apply(code, rel, bases)

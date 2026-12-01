@@ -5,15 +5,17 @@ cannot be provoked safely on hardware.
 
 ## Real camera
 
-Sony a6000 (ILCE-6000), firmware 3.21, 2026-12-01. The app was installed with Sony-PMCA-RE and
-operated from the camera.
+Version 0.2.0 on a Sony a6000 (ILCE-6000), firmware 3.21, 2026-12-01. The app was installed with
+Sony-PMCA-RE and operated from the camera.
 
 | Test | Result |
 | --- | --- |
 | Install mods from the app | Pass |
-| PerfFix, Look and PhotonBin 6MP rows present on Setup page 6 | Pass |
+| Mods menu rows present on Setup page 6 | Pass |
 | Using the installed mods from the Setup menu | Pass |
 | Remove mods from the app | Pass |
+
+Version 0.3.0 removes PhotonBin 6MP and is so far tested on the emulator only.
 
 ## Emulator
 
@@ -23,24 +25,24 @@ operated from the camera.
 - A copy of a NAND image and a blank SD image, so every run starts from a known state.
 - No OpenMemories-Tweak package, no telnet or inetd process and no TCP socket in the guest.
 
-### Results
+### Results (0.3.0)
 
 | Test | Result |
 | --- | --- |
-| App path: `status`, `install`, `status`, `revert`, `status` through the app's own code, as the app's unprivileged UID | All five commands succeed; 20 regions written and restored |
-| Menu-driven run: Status, Install mods and Remove mods chosen from the app, launched from the camera's Application List | Pass |
+| Install mods from the app, launched from the camera's Application List | 16 regions written |
+| PerfFix and Look rows on Setup page 6 | Present; PhotonBin 6MP row gone |
+| PerfFix On and Off, Look to LogC3 and back to Off, from the Setup menu | Values applied, no errors |
+| `status`, `install`, `status`, `revert`, `probe` run as root | 16 regions written and restored; all report stock |
 | `revert` with nothing installed | Writes nothing |
 | Second `install` in the same boot | Refused |
-| `probe` after `revert` | All 20 regions report stock |
-| Forced short write during `install` (test-only build), at `pb_hook`, `page_cnt` and the code cave | Every region rolled back; all 20 report stock |
-| NAND and SD images hashed before and after an install and revert cycle | Identical |
-| Still capture with the mods installed | JPEG and ARW written |
-| Power cycle | Camera state is stock |
-| Payload relocation: relocated blobs compared with direct links at three base sets | Identical |
+| An install made by 0.2.0 still live in the same boot | `status` reports it; `revert` and `install` refuse and ask for a power cycle |
+| Forced short write during `install` (test-only build) at `page_cnt`, the code cave and the menu nodes | Every region rolled back; all 16 report stock |
+| Payload relocation: relocated blob compared with direct links at three base sets | Identical |
 | Native binary scanned for NEON instructions | None |
 
-Library load addresses differed across boots, so payload relocation ran at several unrelated base
-sets.
+Carried over from 0.2.0 and not repeated: the app's install path run as its own unprivileged UID
+(that code is unchanged); NAND and SD images identical before and after an install and revert
+cycle; still capture with the mods installed; a power cycle returning the camera to stock.
 
 ## Not covered
 

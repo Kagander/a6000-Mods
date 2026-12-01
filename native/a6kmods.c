@@ -1,6 +1,5 @@
-/* a6kmods: on-camera installer for the ILCE-6000 3.21 Mods menu (Look, PhotonBin 6MP, PerfFix
- * test row) and PhotonBin 6MP. A native port of mods/a6000/mods_menu/mm_install.py and
- * mods/a6000/photon_bin_6mp/pb_install.py: the same regions, the same checks.
+/* a6kmods: on-camera installer for the ILCE-6000 3.21 Mods menu (Look and the PerfFix test row).
+ * A native port of mods/a6000/mods_menu/mm_install.py: the same regions, the same checks.
  *
  *   a6kmods probe | install | status | revert       (run as root; the app does so through Sony IPC)
  *
@@ -34,7 +33,6 @@
 #define LOOK_OFF       0x9800u         /* libmprdummy rw page: Look state */
 #define LOOK_SIZE      0x1f0u
 #define TABLES_OFF     0x9a00u         /* LogC3 + S-Log2 tables */
-#define PB_STATE_OFF   0x9d00u         /* PhotonBin state */
 #define MPD_ZERO_FROM  0x963cu         /* that page is zero from here (the loader leaves file bytes before) */
 #define VT_AP          0x452e80u
 #define CC_NODE_VPTR   0x18f2d8u
@@ -42,25 +40,20 @@
 #define CC_PROPS_OFF   0x1c755cu
 #define PAGE_OFF       0x4c63b0u       /* menu tree 29, Setup page 6 */
 #define MM_MAGIC       0x53444f4du
+#define MM_VERSION     5u              /* 4 = older builds that also carried PhotonBin 6MP */
 #define LOOK_MAGIC     0x4b4f4f4cu
 #define LV_OFF         1u
 #define NOPT           5
-#define PK_OFF         0x204u
-/* ---- PhotonBin (pb_install.py) ---- */
-#define PB_CAVE_OFF    0x146f8u        /* libHapiLib r-x tail */
-#define PB_CAVE_END    0x15000u
-#define PB_HOOK_OFF    0x381a18u       /* libmpr dcf_Lib::WriteRawFile */
-#define PB_MAGIC       0x36424850u
-static const uint8_t PB_HOOK_ORIG[8] = { 0x2d, 0xe9, 0xf0, 0x4f, 0x93, 0xb0, 0x06, 0xaf };
+#define PK_OFF         0x184u          /* page kids after 9 nodes (2 rows + 2 On/Off + 5 Look options) and their kids */
 
 static const struct { uint32_t vt, orig, sym; } SLOTS[5] = {
     { 0x0c, 0x1b475b, MM_OFF_MM_GET_VALUE }, { 0x20, 0x1b4697, MM_OFF_MM_IS_GRAY },
     { 0x24, 0x1b467f, MM_OFF_MM_IS_VALUE_GRAY }, { 0x30, 0x1b463f, MM_OFF_MM_IS_INVALID },
     { 0x38, 0x1b460f, MM_OFF_MM_SET_VALUE } };
 static const char *SLOT_NAME[5] = { "get", "gray", "vgray", "inval", "set" };
-static const struct { uint32_t rid; const char *text; } TEXTS[5] = {
-    { 0x04f290, "PerfFix" }, { 0x04f18c, "Look" }, { 0x04f20b, "LogC3" },
-    { 0x04f6d9, "Classic Chrome" }, { 0x04f5b2, "PhotonBin 6MP" } };
+#define NTEXT 4
+static const struct { uint32_t rid; const char *text; } TEXTS[NTEXT] = {
+    { 0x04f290, "PerfFix" }, { 0x04f18c, "Look" }, { 0x04f20b, "LogC3" }, { 0x04f6d9, "Classic Chrome" } };
 
 /* LogC3 and S-Log2 tables (mods/a6000/mods_menu/look_*.inc), written into the data page */
 static const uint32_t TABLES[192] = {
@@ -79,8 +72,8 @@ static void die(const char *fmt, ...)
 struct lib { const char *name; uint32_t base, end, rw_lo, rw_hi; char path[256]; };
 static struct lib LIBS[] = {
     { "libptp.so" }, { "libObj.so" }, { "libmprdummy.so" }, { "viewUnified2.so" },
-    { "libHapiLib.so" }, { "libmpr.so" }, { "CautionConfig.so" }, { "string_english.uxc" } };
-enum { L_PTP, L_OBJ, L_MPD, L_VU, L_HAPI, L_MPR, L_CC, L_STR, L_N };
+    { "CautionConfig.so" }, { "string_english.uxc" } };
+enum { L_PTP, L_OBJ, L_MPD, L_VU, L_CC, L_STR, L_N };
 static int g_pid, g_mem = -1, g_dbg;
 #define DBG(...) do { if (g_dbg) { fprintf(stderr, "dbg: " __VA_ARGS__); fputc('\n', stderr); } } while (0)
 
@@ -128,9 +121,8 @@ static void find_imelf(void)
     DBG("pid %d", g_pid);
     if (!g_pid) die("no im.elf process with all libraries mapped");
     if (LIBS[L_PTP].end < LIBS[L_PTP].base + CAVE_END) die("libptp cave not mapped to its page end");
-    if (LIBS[L_HAPI].end < LIBS[L_HAPI].base + PB_CAVE_END) die("libHapiLib cave not mapped to its page end");
     uint32_t m = LIBS[L_MPD].base;
-    if (!(LIBS[L_MPD].rw_lo <= m + MPD_ZERO_FROM && m + PB_STATE_OFF + 64 <= LIBS[L_MPD].rw_hi)) die("libmprdummy rw page not where expected");
+    if (!(LIBS[L_MPD].rw_lo <= m + MPD_ZERO_FROM && m + TABLES_OFF + sizeof TABLES <= LIBS[L_MPD].rw_hi)) die("libmprdummy rw page not where expected");
     char fn[64]; snprintf(fn, sizeof fn, "/proc/%d/mem", g_pid);
     g_mem = open(fn, O_RDWR);
     if (g_mem < 0) die("open %s: %s (run as root)", fn, strerror(errno));
@@ -208,7 +200,7 @@ static void apply_regions(const char *tag)
 /* ---- payload relocation ---- */
 static uint8_t *relocate(const uint8_t *code, uint32_t len, const struct pl_reloc *rel, int nrel)
 {
-    static const int MAP[LIB_N] = { L_PTP, L_OBJ, L_MPD, L_VU, L_HAPI, L_MPR };
+    static const int MAP[LIB_N] = { L_PTP, L_OBJ, L_MPD, L_VU };
     uint8_t *c = dup_bytes(code, len);
     for (int i = 0; i < nrel; i++) {
         uint32_t d = LIBS[MAP[rel[i].lib]].base - PL_NOMINAL[rel[i].lib], off = rel[i].off;
@@ -268,8 +260,8 @@ static void mm_regions(void)
     }
     uint32_t cave = LIBS[L_PTP].base + CAVE_OFF;
     if (sizeof MM_CODE > CAVE_END - CAVE_OFF) die("payload too big");
-    /* state: magic, version 4, on[] = {0, Off, 0, 0}, ..., pf_state 0, reserved[2..3] = page kids/count */
-    uint32_t st[16] = { MM_MAGIC, 4, 0, LV_OFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kids - vu, cnt };
+    /* state: magic, version, on[] = {0, Off, 0, 0}, ..., pf_state 0, reserved[2..3] = page kids/count */
+    uint32_t st[16] = { MM_MAGIC, MM_VERSION, 0, LV_OFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, kids - vu, cnt };
     add("state", obj + STATE_OFF, ZERO, st, 64);
     uint32_t lk[LOOK_SIZE / 4]; memset(lk, 0, sizeof lk); lk[0] = LOOK_MAGIC; lk[1] = LV_OFF;
     add("look", mpd + LOOK_OFF, ZERO, lk, LOOK_SIZE);
@@ -278,33 +270,28 @@ static void mm_regions(void)
     uint8_t *code = relocate(MM_CODE, sizeof MM_CODE, MM_RELOC, sizeof MM_RELOC / sizeof MM_RELOC[0]);
     uint8_t *cpad = calloc(1, clen); memcpy(cpad, code, sizeof MM_CODE);
     add("cave", cave, ZERO, cpad, clen);
-    /* nodes: row A (PerfFix) + On/Off, row B (Look) + NOPT options, row C (PhotonBin) + On/Off,
-     * kids A[2], kids B[NOPT], kids C[2], page kids[cnt + 3] */
+    /* nodes: row A (PerfFix) + On/Off, row B (Look) + NOPT options,
+     * kids A[2], kids B[NOPT], page kids[cnt + 2] */
     uint32_t nb = obj + NODES_OFF, vptr = cc + CC_NODE_VPTR, ON = cc + CC_PROPS_ON, OFF = cc + CC_PROPS_OFF;
     uint8_t blob[0x380]; memset(blob, 0, sizeof blob);
 #define AT(k) (nb + 0x28u * (k))
-    uint32_t kA = AT(3 + 1 + NOPT + 3), kB = kA + 8, kC = kB + 4 * NOPT, pk = kC + 8;
+    uint32_t kA = AT(3 + 1 + NOPT), kB = kA + 8, pk = kB + 4 * NOPT;
     if (pk - nb != PK_OFF) die("node layout");
     node(blob + 0x00, vptr, kA, 2, cave + MM_OFF_MM_ROW_PROPS);
     node(blob + 0x28, vptr, 0, 0, ON); node(blob + 0x50, vptr, 0, 0, OFF);
     node(blob + 0x78, vptr, kB, NOPT, cave + MM_OFF_MM_LOOK_PROPS);
     for (int i = 0; i < NOPT; i++) node(blob + 0xa0 + 0x28 * i, vptr, 0, 0, cave + MM_OFF_MM_LOOK_OPTS + 8 * i);
-    uint32_t rC = AT(4 + NOPT);
-    node(blob + (rC - nb), vptr, kC, 2, cave + MM_OFF_MM_PB_PROPS);
-    node(blob + (rC - nb) + 0x28, vptr, 0, 0, ON); node(blob + (rC - nb) + 0x50, vptr, 0, 0, OFF);
     uint32_t w;
     w = AT(1); memcpy(blob + (kA - nb), &w, 4); w = AT(2); memcpy(blob + (kA - nb) + 4, &w, 4);
     for (int i = 0; i < NOPT; i++) { w = AT(4 + i); memcpy(blob + (kB - nb) + 4 * i, &w, 4); }
-    w = rC + 0x28; memcpy(blob + (kC - nb), &w, 4); w = rC + 0x50; memcpy(blob + (kC - nb) + 4, &w, 4);
     memcpy(blob + PK_OFF, entries, cnt * 4);
     w = AT(0); memcpy(blob + PK_OFF + 4 * cnt, &w, 4);
     w = AT(3); memcpy(blob + PK_OFF + 4 * cnt + 4, &w, 4);
-    memcpy(blob + PK_OFF + 4 * cnt + 8, &rC, 4);
-    uint32_t blen = (PK_OFF + 4 * (cnt + 3) + 15) & ~15u;
+    uint32_t blen = (PK_OFF + 4 * (cnt + 2) + 15) & ~15u;
     if (NODES_OFF + blen > NODES_END) die("nodes do not fit");
     add("nodes", nb, ZERO, blob, blen);
 #undef AT
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < NTEXT; i++) {
         uint32_t len; char orig[64], neu[64] = { 0 };
         uint32_t off = uxc_offset(TEXTS[i].rid, &len, orig);
         if (strlen(TEXTS[i].text) + 1 > len) die("label %s longer than its slot", TEXTS[i].text);
@@ -315,45 +302,27 @@ static void mm_regions(void)
         uint32_t o = vu + SLOTS[i].orig, n = (cave + SLOTS[i].sym) | 1u;
         add(SLOT_NAME[i], vu + VT_AP + SLOTS[i].vt, &o, &n, 4);
     }
-    uint32_t pkv = nb + PK_OFF, cntv = cnt + 3;
+    uint32_t pkv = nb + PK_OFF, cntv = cnt + 2;
     add("page_kids", page + 4, &kids, &pkv, 4);
     add("page_cnt", page + 8, &cnt, &cntv, 4);
 }
 
-/* ---- PhotonBin ---- */
-static void pb_regions(void)
-{
-    uint32_t cave = LIBS[L_HAPI].base + PB_CAVE_OFF, clen = (sizeof PB_CODE + 3) & ~3u;
-    if (clen > PB_CAVE_END - PB_CAVE_OFF) die("PhotonBin payload too big");
-    uint32_t st[16] = { PB_MAGIC, 0, 0, 0 };
-    add("pb_state", LIBS[L_MPD].base + PB_STATE_OFF, ZERO, st, 64);
-    uint8_t *code = relocate(PB_CODE, sizeof PB_CODE, PB_RELOC, sizeof PB_RELOC / sizeof PB_RELOC[0]);
-    uint8_t *cpad = calloc(1, clen); memcpy(cpad, code, sizeof PB_CODE);
-    add("pb_cave", cave, ZERO, cpad, clen);
-    uint8_t hook[8] = { 0xdf, 0xf8, 0x00, 0xf0 };            /* ldr.w pc, [pc, #0] */
-    uint32_t tgt = (cave + PB_OFF_PB_ENTRY) | 1u; memcpy(hook + 4, &tgt, 4);
-    add("pb_hook", LIBS[L_MPR].base + PB_HOOK_OFF, PB_HOOK_ORIG, hook, 8);
-}
-
 /* ---- commands ---- */
 static int mm_installed(void) { return rd32(LIBS[L_OBJ].base + STATE_OFF) == MM_MAGIC; }
-static int pb_installed(void) { uint8_t h[8]; rd(LIBS[L_MPR].base + PB_HOOK_OFF, h, 8); return h[0] == 0xdf && h[1] == 0xf8; }
 
 static void status(void)
 {
-    uint32_t vu = LIBS[L_VU].base, st[16], lk[4], pb[16];
+    uint32_t vu = LIBS[L_VU].base, st[16], lk[4];
     printf("im.elf pid %d\n", g_pid);
     rd(LIBS[L_OBJ].base + STATE_OFF, st, 64);
     rd(LIBS[L_MPD].base + LOOK_OFF, lk, 16);
-    rd(LIBS[L_MPD].base + PB_STATE_OFF, pb, 64);
     static const char *LOOKS[5] = { "LogC3", "Off", "S-Log2", "Black & White", "Classic Chrome" };
-    printf("Mods menu: %s", st[0] == MM_MAGIC ? "installed" : "not installed");
+    printf("Mods menu: %s", st[0] != MM_MAGIC ? "not installed" :
+           st[1] == MM_VERSION ? "installed" : "installed by an older version (switch the camera off to remove)");
     if (st[0] == MM_MAGIC) printf(" (PerfFix row %s, set calls %u)", st[2] ? "On" : "Off", st[7]);
     printf("\nLook: %s", lk[0] == LOOK_MAGIC ? (lk[1] < 5 ? LOOKS[lk[1]] : "?") : "-");
     if (lk[0] == LOOK_MAGIC) printf(" (err %u, calls %u)", lk[2], lk[3]);
-    printf("\nPhotonBin: %s", pb[0] == PB_MAGIC ? (pb[1] ? "On" : "Off") : "not installed");
-    if (pb[0] == PB_MAGIC) printf(" (shots binned %u, skipped %u, last skip %u)", pb[4], pb[5], pb[6]);
-    printf("\nPhotonBin hook: %s\n", pb_installed() ? "installed" : "stock");
+    printf("\n");
     for (int i = 0; i < 5; i++) {
         uint32_t v = rd32(vu + VT_AP + SLOTS[i].vt);
         printf("  slot %-5s %s\n", SLOT_NAME[i], v == vu + SLOTS[i].orig ? "stock" : "ours");
@@ -362,8 +331,8 @@ static void status(void)
 
 static void install(void)
 {
-    if (mm_installed() || pb_installed()) die("already installed this boot (status shows what is there)");
-    NR = 0; mm_regions(); pb_regions();
+    if (mm_installed()) die("already installed this boot (status shows what is there)");
+    NR = 0; mm_regions();
     apply_regions("install");
     printf("A6KMODS-OK installed into im.elf pid %d\n", g_pid);
 }
@@ -386,18 +355,18 @@ static void revert(void)
     uint32_t vu = LIBS[L_VU].base, obj = LIBS[L_OBJ].base, mpd = LIBS[L_MPD].base;
     uint32_t lk[2]; rd(mpd + LOOK_OFF, lk, 8);
     if (lk[0] == LOOK_MAGIC && lk[1] != LV_OFF) die("Look is not Off: set MENU > Look > Off first");
-    /* PhotonBin: hook first */
-    uint8_t h[8]; rd(LIBS[L_MPR].base + PB_HOOK_OFF, h, 8);
-    int had_pb = (rd32(mpd + PB_STATE_OFF) == PB_MAGIC) || (h[0] == 0xdf && h[1] == 0xf8);
-    if (h[0] == 0xdf && h[1] == 0xf8) restore(LIBS[L_MPR].base + PB_HOOK_OFF, PB_HOOK_ORIG, h, 8, "pb_hook");
     /* menu: page, slots, labels, state */
     uint32_t st[16]; rd(obj + STATE_OFF, st, 64);
+    /* An older build laid the menu out differently and also hooked PhotonBin 6MP. Removing it
+     * with this layout would leave the menu inconsistent, so leave it to a power cycle. */
+    if (st[0] == MM_MAGIC && st[1] != MM_VERSION)
+        die("installed by an older version of a6000 Mods: switch the camera off and on to remove it");
     /* Note both before the state is zeroed: they decide what may be cleared below. */
     int had_mm = (st[0] == MM_MAGIC) || (lk[0] == LOOK_MAGIC);
     if (st[0] == MM_MAGIC) {
         uint32_t page = vu + PAGE_OFF, kids = vu + st[14], cnt = st[15], live_kids = rd32(page + 4);
         if (live_kids == obj + NODES_OFF + PK_OFF) {
-            uint32_t ncnt = cnt + 3, nk = obj + NODES_OFF + PK_OFF;
+            uint32_t ncnt = cnt + 2, nk = obj + NODES_OFF + PK_OFF;
             restore(page + 8, &cnt, &ncnt, 4, "page_cnt");
             restore(page + 4, &kids, &nk, 4, "page_kids");
         }
@@ -405,7 +374,7 @@ static void revert(void)
             uint32_t o = vu + SLOTS[i].orig, n = (LIBS[L_PTP].base + CAVE_OFF + SLOTS[i].sym) | 1u;
             restore(vu + VT_AP + SLOTS[i].vt, &o, &n, 4, SLOT_NAME[i]);
         }
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < NTEXT; i++) {
             uint32_t len; char orig[64];
             uint32_t off = uxc_offset(TEXTS[i].rid, &len, orig);
             restore(LIBS[L_STR].base + off, orig, NULL, len, TEXTS[i].text);
@@ -415,19 +384,14 @@ static void revert(void)
     /* Clear only what this installer put there. The library tails and the .bss area the payloads
      * live in are not ours by right: without our state magic another tool may be using them, and
      * zeroing them would break it. */
-    if (had_mm || had_pb) sleep(2);   /* let any thread leave the code before it is cleared */
+    if (had_mm) sleep(2);   /* let any thread leave the code before it is cleared */
     if (had_mm) {
         if (!wr(mpd + LOOK_OFF, ZERO, LOOK_SIZE) || !wr(mpd + TABLES_OFF, ZERO, sizeof TABLES)) die("clear look/tables");
         if (!wr(obj + NODES_OFF, ZERO, NODES_END - NODES_OFF)) die("clear nodes");
         if (!wr(LIBS[L_PTP].base + CAVE_OFF, ZERO, CAVE_END - CAVE_OFF)) die("clear menu code");
         printf("  cleared menu code and data\n");
     }
-    if (had_pb) {
-        if (!wr(LIBS[L_HAPI].base + PB_CAVE_OFF, ZERO, PB_CAVE_END - PB_CAVE_OFF)) die("clear PhotonBin code");
-        if (!wr(mpd + PB_STATE_OFF, ZERO, 64)) die("clear PhotonBin state");
-        printf("  cleared PhotonBin code and state\n");
-    }
-    if (!had_mm && !had_pb) printf("  nothing of ours was installed; left everything alone\n");
+    if (!had_mm) printf("  nothing of ours was installed; left everything alone\n");
     printf("A6KMODS-OK reverted im.elf pid %d\n", g_pid);
 }
 
@@ -439,12 +403,11 @@ int main(int argc, char **argv)
     const char *cmd = argc > 1 ? argv[1] : "status";
     if (geteuid() != 0) die("must run as root");
     find_imelf();
-    printf("a6kmods (ILCE-6000 3.21): im.elf pid %d, libObj %#x, libmpr %#x, viewUnified2 %#x\n",
-           g_pid, LIBS[L_OBJ].base, LIBS[L_MPR].base, LIBS[L_VU].base);
+    printf("a6kmods (ILCE-6000 3.21): im.elf pid %d, libObj %#x, viewUnified2 %#x\n",
+           g_pid, LIBS[L_OBJ].base, LIBS[L_VU].base);
     if (!strcmp(cmd, "probe")) {
         NR = 0;
         if (!mm_installed()) mm_regions();
-        if (!pb_installed()) pb_regions();
         for (int i = 0; i < NR; i++) {
             uint8_t *live = malloc(R[i].len); rd(R[i].addr, live, R[i].len);
             printf("  %-14s %08x %5u B  %s\n", R[i].name, R[i].addr, R[i].len, memcmp(live, R[i].orig, R[i].len) ? "NOT STOCK" : "stock");

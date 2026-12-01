@@ -14,7 +14,6 @@ A camera app for the Sony a6000 (ILCE-6000, firmware 3.21) that installs, checks
 | Mod | What it does |
 | --- | --- |
 | **Look** | Off / LogC3 / S-Log2 / Black & White / Classic Chrome, applied in the ISP |
-| **PhotonBin 6MP** | 2x2-binned 6 MP RAW |
 | **PerfFix** | Test row |
 
 - Runs on the camera. A computer is needed once, to install the app.
@@ -117,7 +116,7 @@ The mods live in RAM, so install them after each power-on:
    the **shutter** selects.
 2. Quit with MENU, then **half-press the shutter**. The camera returns from an app in Playback
    mode, and that mode's menu does not show the new rows.
-3. MENU > Setup (toolbox) > **page 6** now has PerfFix, Look and PhotonBin 6MP.
+3. MENU > Setup (toolbox) > **page 6** now has PerfFix and Look.
 
 To remove the mods, set Look to Off and choose **Remove mods**, or switch the camera off.
 
@@ -159,12 +158,12 @@ instrumentation test that drives the app's own install path is in `tests/standal
 
 ## Credits
 
-- **a6000 ports and this app:** [Kagander](https://github.com/Kagander). The Mods menu rows and
-  PhotonBin 6MP were ported to the ILCE-6000 3.21 for this project; the ports are also upstream
+- **a6000 ports and this app:** [Kagander](https://github.com/Kagander). The Mods menu rows were
+  ported to the ILCE-6000 3.21 for this project; the ports are also upstream
   in bionz-x-research [`mods/a6000/`](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000).
 - **[bionz-x-research](https://github.com/ivica00/bionz-x-research)** by ivica00 (MIT): the
-  BIONZ X research this builds on and the original mods for other bodies, including PhotonBin 6MP,
-  the Classic Chrome recipe and the Mods menu.
+  BIONZ X research this builds on and the original mods for other bodies, including the Classic
+  Chrome recipe and the Mods menu.
 - **a6000 ISP look kit** by [voxivoid](https://github.com/voxivoid/a6000-qemu): the LogC3,
   S-Log2 and Black & White looks and the ISP addresses they use.
 - **[OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform)** and

@@ -21,8 +21,8 @@ import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
 
 /**
- * a6000 Mods: installs, checks and removes the ILCE-6000 3.21 Mods menu (Look, PhotonBin 6MP,
- * PerfFix test row) without a computer.
+ * a6000 Mods: installs, checks and removes the ILCE-6000 3.21 Mods menu (Look and the PerfFix
+ * test row) without a computer.
  *
  * Runs the bundled installer through Sony IPC, using the same shell API as
  * OpenMemories-Tweak. No companion app or network service is required.

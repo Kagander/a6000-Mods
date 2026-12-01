@@ -1,9 +1,9 @@
 #!/bin/bash
 # Build the Mods-menu payload as a flat binary linked for one boot.
-#   build.sh OUTDIR CAVE STATE VU2_BASE WS_SLOT LOOK_DATA TABLES PB_STATE      (hex)
+#   build.sh OUTDIR CAVE STATE VU2_BASE WS_SLOT LOOK_DATA TABLES      (hex)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-OUT=$1 CAVE=$2 STATE=$3 VU=$4 WS=$5 LOOK=$6 TABLES=$7 PB=$8
+OUT=$1 CAVE=$2 STATE=$3 VU=$4 WS=$5 LOOK=$6 TABLES=$7
 LLVM_BIN=${LLVM_BIN:-}                       # directory of llvm-nm/objcopy/objdump; empty = PATH
 if [ -n "${CLANG:-}" ]; then read -r -a CC <<<"$CLANG"
 elif [ "$(uname)" = Darwin ]; then CC=(xcrun clang); else CC=(clang); fi
@@ -21,7 +21,7 @@ cflags=(--target=armv7a-none-eabi -mthumb -mcpu=cortex-a5 -mfloat-abi=soft
         -mno-unaligned-access -mno-movt -Wall -Wextra -Werror)
 "${CC[@]}" "${cflags[@]}" -I"$here" -c "$here/mods_menu.c" -o "$OUT/mods_menu.o"
 "$LLD" --build-id=none -T "$here/payload.ld" \
-  --defsym=mm_cave="$CAVE" --defsym=mm_state_addr="$STATE" --defsym=mm_ws_slot="$WS" --defsym=mm_look_addr="$LOOK" --defsym=mm_tables_addr="$TABLES" --defsym=mm_pb_addr="$PB" \
+  --defsym=mm_cave="$CAVE" --defsym=mm_state_addr="$STATE" --defsym=mm_ws_slot="$WS" --defsym=mm_look_addr="$LOOK" --defsym=mm_tables_addr="$TABLES" \
   --defsym=mm_orig_get="$(h 0x1b475b)" --defsym=mm_orig_gray="$(h 0x1b4697)" \
   --defsym=mm_orig_vgray="$(h 0x1b467f)" --defsym=mm_orig_inval="$(h 0x1b463f)" \
   --defsym=mm_orig_set="$(h 0x1b460f)" \
