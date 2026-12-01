@@ -23,10 +23,10 @@ A camera app for the Sony a6000 (ILCE-6000, firmware 3.21) that installs, checks
 
 ## Status
 
-The mods are verified on a real a6000 with the Python installers in
-[bionz-x-research](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000). This app
-and its native installer have been tested on an emulated ILCE-6000 running firmware 3.21
-([docs/TESTING.md](docs/TESTING.md)) and **not yet on a real camera**. Use it at your own risk.
+Tested on a real ILCE-6000 with firmware 3.21, and on an emulated one for the failure paths
+that cannot be provoked safely on hardware. Results and known gaps are in
+[docs/TESTING.md](docs/TESTING.md). This is unofficial software that modifies a running camera;
+use it at your own risk.
 
 ## Installation
 

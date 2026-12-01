@@ -1,15 +1,29 @@
 # Testing
 
-All testing so far is on an emulator. The app and its native installer have not been run on a
-real camera.
+The app is tested on a real camera and on an emulator. The emulator covers failure paths that
+cannot be provoked safely on hardware.
 
-## Environment
+## Real camera
+
+Sony a6000 (ILCE-6000), firmware 3.21, 2026-12-01. The app was installed with Sony-PMCA-RE and
+operated from the camera.
+
+| Test | Result |
+| --- | --- |
+| Install mods from the app | Pass |
+| PerfFix, Look and PhotonBin 6MP rows present on Setup page 6 | Pass |
+| Using the installed mods from the Setup menu | Pass |
+| Remove mods from the app | Pass |
+
+## Emulator
+
+### Environment
 
 - An emulated ILCE-6000 (QEMU `sony-a6000` machine) running unmodified firmware 3.21.
 - A copy of a NAND image and a blank SD image, so every run starts from a known state.
 - No OpenMemories-Tweak package, no telnet or inetd process and no TCP socket in the guest.
 
-## Results
+### Results
 
 | Test | Result |
 | --- | --- |
@@ -30,10 +44,11 @@ sets.
 
 ## Not covered
 
-- Any real camera.
-- PhotonBin 6MP switched on, and the Look modes, when installed by this app. Both need the
-  camera's Setup menu during the test. They are verified with the Python installers.
-- The refusal of `revert` while Look is not Off.
+- Camera bodies and firmware versions other than the ILCE-6000 on 3.21.
+- More than one camera unit.
+- On real hardware: the rollback after a failed write and the refusal of a second install. Both
+  are tested on the emulator only.
+- The refusal of `revert` while Look is not Off, on any target.
 
 ## Instrumentation test
 
