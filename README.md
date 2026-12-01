@@ -7,9 +7,13 @@ computer:
 - **PhotonBin 6MP:** 2x2-binned 6 MP RAW.
 - **PerfFix:** a test row.
 
-The mods themselves are the ones in
-[bionz-x-research `mods/a6000/`](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000).
-This app only runs their installer on the camera itself.
+No computer, no USB cable, no telnet, no OpenMemories-Tweak and no network permission: the app
+asks the camera's own privileged shell to run the bundled installer. It writes RAM only, so a
+power cycle always puts the camera back to stock.
+
+The mods themselves are the work of **ivica00** and come from
+[bionz-x-research `mods/a6000/`](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000)
+(MIT). This app only runs their installer on the camera itself.
 
 ![The app on the emulated camera](docs/app_home.png) ![After "Install mods"](docs/app_install.png)
 
@@ -76,6 +80,11 @@ standalone build, with the safety evidence, in `docs/standalone-safety-check.md`
   boot. Install, LogC3, a PhotonBin shot and revert all worked.
 - **Not tested yet on a real camera.** The mods are verified on a real a6000 with the Python
   installers, but this app and its native installer are not.
+
+## Licence
+
+MIT, see [`LICENSE`](LICENSE). The projects this builds on are MIT too, and their licence texts
+are kept beside it.
 
 ## Credits and licences
 
