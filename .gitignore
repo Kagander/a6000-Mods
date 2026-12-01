@@ -1,0 +1,7 @@
+build/
+A6KMods.apk
+debug.keystore
+assets/
+native/a6kmods
+native/a6kmods.dbg
+__pycache__/
