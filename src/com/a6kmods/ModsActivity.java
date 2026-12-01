@@ -3,9 +3,12 @@ package com.a6kmods;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Html;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -24,6 +27,9 @@ import java.io.ByteArrayOutputStream;
  * Runs the bundled installer through Sony IPC, using the same shell API as
  * OpenMemories-Tweak. No companion app or network service is required.
  *
+ * The screen follows the camera's own menus: pure black, square edges, no gradients except the
+ * bottom help band, and the palette sampled from the firmware's own screens.
+ *
  * Keys (scan codes as in a6k-gba): up/down move, shutter or AEL chooses, MENU quits. The centre
  * button is not used: on a camera it also reaches the camera's own UI.
  */
@@ -33,80 +39,234 @@ public class ModsActivity extends Activity {
 
     static final int SC_UP = 103, SC_DOWN = 108, SC_S2 = 518, SC_AEL = 532, SC_MENU = 514, SC_MENU2 = 229;
     static final String[] ITEMS = { "Install mods", "Status", "Remove mods", "About", "Quit" };
-    static final String[] CMDS = { "install", "status", "revert", "about", null };
+    static final String[] CMDS  = { "install", "status", "revert", "about", null };
+    static final String[] TITLE = { "Install mods", "Status", "Remove mods", "About", "" };
+
+    /* measured from the camera's own MENU: Application tab, "Application List" selected */
+    static final int BLACK   = Color.rgb(0x00, 0x00, 0x00);
+    static final int TEXT    = Color.rgb(0xdd, 0xdd, 0xdd);
+    static final int DIM     = Color.rgb(0xaa, 0xaa, 0xaa);
+    static final int FAINT   = Color.rgb(0x77, 0x77, 0x77);
+    static final int SEP     = Color.rgb(0x22, 0x22, 0x22);   /* row separators, tab band */
+    static final int ACTIVE  = Color.rgb(0x55, 0x55, 0x55);   /* the band's active tab */
+    /* the selected row: a rust gradient darkening downwards, under a bright top edge */
+    static final int SEL_TOP = Color.rgb(0xdd, 0x77, 0x00);
+    static final int SEL_1   = Color.rgb(0xaa, 0x44, 0x00);
+    static final int SEL_2   = Color.rgb(0x99, 0x33, 0x00);
+    static final int SEL_3   = Color.rgb(0x77, 0x22, 0x00);
 
     static final String CREDITS =
-        "A6K Mods credits\n\n"
-      + "Sony shell API reference: OpenMemories-Tweak by ma1co (MIT, 2016)\n"
-      + "  github.com/ma1co/OpenMemories-Tweak\n"
-      + "  Standalone execution via OpenMemories-Platform Sony IPC shell API.\n\n"
-      + "Camera native code: OpenMemories-Platform by ma1co (MIT)\n"
-      + "  github.com/ma1co/OpenMemories-Platform\n\n"
-      + "Mods: bionz-x-research by ivica00 (MIT)\n"
-      + "  github.com/ivica00/bionz-x-research (PhotonBin 6MP, Classic Chrome)\n\n"
-      + "ISP look kit (LogC3, S-Log2, Black & White): voxivoid\n"
-      + "  github.com/voxivoid/a6000-qemu\n\n"
-      + "Sony-PMCA-RE by ma1co, used to install this app.";
+        "<b>SHELL API</b><br>OpenMemories-Tweak by ma1co (MIT, 2016)<br>"
+      + "github.com/ma1co/OpenMemories-Tweak<br><br>"
+      + "<b>NATIVE CODE</b><br>OpenMemories-Platform by ma1co (MIT)<br>"
+      + "github.com/ma1co/OpenMemories-Platform<br>"
+      + "The Sony IPC shell bridge is adapted from its api/shell.c.<br><br>"
+      + "<b>MODS</b><br>bionz-x-research by ivica00 (MIT)<br>"
+      + "github.com/ivica00/bionz-x-research<br>PhotonBin 6MP, Classic Chrome, the Mods menu design.<br><br>"
+      + "<b>ISP LOOKS</b><br>voxivoid, github.com/voxivoid/a6000-qemu<br>LogC3, S-Log2, Black &amp; White.<br><br>"
+      + "<b>INSTALLED WITH</b><br>Sony-PMCA-RE by ma1co.";
+
+    static final String GUIDE =
+        "<b>POWER-ON</b><br>Choose \"Install mods\" after each power-on.<br><br>"
+      + "<b>POST-INSTALL</b><br>Quit with MENU, then half-press the shutter: the camera "
+      + "returns in Playback mode.<br><br>"
+      + "<b>CONFIRM</b><br>MENU &gt; Setup (toolbox) &gt; page 6.<br><br>"
+      + "<b>UNINSTALL</b><br>Set Look to OFF first. A power cycle also clears everything.";
 
     private TextView[] rows;
-    private TextView out;
+    private View[] cells, tops;
+    private TextView out, paneTitle, state;
     private ScrollView scroll;
     private int sel;
+    private String running;
     private volatile boolean busy;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setBackgroundColor(Color.rgb(16, 18, 24));
-        LinearLayout menu = new LinearLayout(this);
-        menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setPadding(16, 16, 16, 16);
-        TextView title = new TextView(this);
-        title.setText("A6K Mods");
-        title.setTextSize(22);
-        title.setTextColor(Color.WHITE);
-        title.setPadding(0, 0, 0, 12);
-        menu.addView(title);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BLACK);
+
+        root.addView(header(), wide());
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        body.addView(list(), new LinearLayout.LayoutParams(272, LinearLayout.LayoutParams.MATCH_PARENT));
+        body.addView(rule(1, LinearLayout.LayoutParams.MATCH_PARENT));
+        body.addView(pane(), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        root.addView(body, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        root.addView(helpBar(), wide());
+        setContentView(root);
+        paint();
+        showGuide();
+    }
+
+    private LinearLayout.LayoutParams wide() {
+        return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                                             LinearLayout.LayoutParams.WRAP_CONTENT);
+    }
+
+    /** The title on the camera's own dark band, the way its menu tabs sit. */
+    private View header() {
+        LinearLayout h = new LinearLayout(this);
+        h.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.BOTTOM);
+        line.setBackgroundColor(SEP);
+        line.setPadding(16, 8, 16, 9);
+        TextView a = text("\u03b1", 27, TEXT, Typeface.SERIF, Typeface.NORMAL);
+        a.setPadding(0, 0, 4, 0);
+        line.addView(a);
+        line.addView(text("6000 Mods", 24, TEXT, Typeface.SANS_SERIF, Typeface.NORMAL));
+        TextView right = text("ILCE-6000  3.21", 12, DIM, Typeface.SANS_SERIF, Typeface.NORMAL);
+        right.setGravity(Gravity.RIGHT | Gravity.BOTTOM);
+        right.setPadding(0, 0, 2, 5);
+        line.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        h.addView(line, wide());
+        View edge = new View(this);
+        edge.setBackgroundColor(ACTIVE);
+        h.addView(edge, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        return h;
+    }
+
+    /** The command list: full-width rows separated by hairlines, as the camera draws its menu. */
+    private View list() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+
         rows = new TextView[ITEMS.length];
+        cells = new View[ITEMS.length];
+        tops = new View[ITEMS.length];
         for (int i = 0; i < ITEMS.length; i++) {
-            TextView t = new TextView(this);
-            t.setText(ITEMS[i]);
-            t.setTextSize(18);
-            t.setPadding(12, 8, 12, 8);
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            View top = new View(this);
+            cell.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2));
+            TextView t = text(ITEMS[i], 22, TEXT, Typeface.SANS_SERIF, Typeface.NORMAL);
+            t.setSingleLine(true);
+            t.setPadding(16, 7, 12, 10);
+            cell.addView(t, wide());
             rows[i] = t;
-            menu.addView(t);
+            cells[i] = cell;
+            tops[i] = top;
+            l.addView(cell, wide());
+            View sep = new View(this);
+            sep.setBackgroundColor(SEP);
+            l.addView(sep, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1));
         }
-        TextView hint = new TextView(this);
-        hint.setText("\nUp/down: move\nShutter: choose\nMENU: quit\n\nStandalone\nSony IPC installer");
-        hint.setTextSize(12);
-        hint.setTextColor(Color.GRAY);
-        menu.addView(hint);
-        root.addView(menu, new LinearLayout.LayoutParams(260, LinearLayout.LayoutParams.MATCH_PARENT));
+        return l;
+    }
+
+    /** The right-hand pane: a section label, a hairline, then the text. */
+    private View pane() {
+        LinearLayout p = new LinearLayout(this);
+        p.setOrientation(LinearLayout.VERTICAL);
+        p.setPadding(16, 12, 14, 10);
+
+        paneTitle = text("SETUP GUIDE", 13, SEL_TOP, Typeface.SANS_SERIF, Typeface.BOLD);
+        p.addView(paneTitle, wide());
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 1);
+        rp.topMargin = 6;
+        rp.bottomMargin = 9;
+        View r = new View(this);
+        r.setBackgroundColor(SEP);
+        p.addView(r, rp);
 
         scroll = new ScrollView(this);
         out = new TextView(this);
-        out.setTypeface(Typeface.MONOSPACE);
-        out.setTextSize(11);
-        out.setTextColor(Color.rgb(200, 220, 200));
-        out.setPadding(8, 16, 8, 16);
+        out.setTextSize(12);
+        out.setTextColor(TEXT);
+        out.setLineSpacing(2f, 1f);
         out.setGravity(Gravity.TOP);
         scroll.addView(out);
-        root.addView(scroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        setContentView(root);
-        paint();
-        out.setText("Choose \"Install mods\" after each power-on.\n\n"
-                + "Then quit (MENU) and half-press the shutter:\nthe camera comes back from an app in Playback\n"
-                + "mode, whose menu does not have the new rows.\n"
-                + "MENU > Setup (toolbox) > page 6 then has Look,\nPhotonBin 6MP and PerfFix.\n\n"
-                + "Set Look to Off before \"Remove mods\".\nA power cycle also removes everything.");
+        p.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        return p;
+    }
+
+    /** The bottom help band, in the camera's own style: hairline, dark blue-grey, key hints. */
+    private View helpBar() {
+        LinearLayout h = new LinearLayout(this);
+        h.setOrientation(LinearLayout.VERTICAL);
+        h.addView(rule(LinearLayout.LayoutParams.MATCH_PARENT, 1));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(16, 7, 16, 8);
+        bar.setBackgroundColor(BLACK);
+
+        state = text("STANDALONE · Sony IPC", 12, FAINT, Typeface.SANS_SERIF, Typeface.NORMAL);
+        bar.addView(state, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(hint("▲▼", "Select"));
+        bar.addView(key("SHUTTER"));
+        bar.addView(pad(text("Enter", 12, TEXT, Typeface.SANS_SERIF, Typeface.NORMAL), 6, 0, 16, 0));
+        bar.addView(key("MENU"));
+        bar.addView(pad(text("Back", 12, TEXT, Typeface.SANS_SERIF, Typeface.NORMAL), 6, 0, 0, 0));
+        h.addView(bar, wide());
+        return h;
+    }
+
+    private View hint(String glyph, String what) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.addView(text(glyph, 11, TEXT, Typeface.SANS_SERIF, Typeface.NORMAL));
+        l.addView(pad(text(what, 12, TEXT, Typeface.SANS_SERIF, Typeface.NORMAL), 6, 0, 16, 0));
+        return l;
+    }
+
+    /** A key name in a filled light box, exactly as the camera prints MENU in its corner. */
+    private View key(String name) {
+        TextView k = text(name, 10, BLACK, Typeface.SANS_SERIF, Typeface.NORMAL);
+        k.setSingleLine(true);
+        k.setPadding(5, 2, 5, 3);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(TEXT);
+        g.setStroke(1, Color.rgb(0xcc, 0xcc, 0xcc));
+        k.setBackgroundDrawable(g);
+        return k;
+    }
+
+    private TextView text(String s, int size, int colour, Typeface family, int style) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(colour);
+        t.setTypeface(Typeface.create(family, style));
+        return t;
+    }
+
+    private TextView pad(TextView t, int l, int u, int r, int d) {
+        t.setPadding(l, u, r, d);
+        return t;
+    }
+
+    private View rule(int w, int h) {
+        View v = new View(this);
+        v.setBackgroundColor(SEP);
+        v.setLayoutParams(new LinearLayout.LayoutParams(w, h));
+        return v;
+    }
+
+    /** The camera's selected menu row: rust, darkening downwards. */
+    private GradientDrawable selBar() {
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                                    new int[] { SEL_1, SEL_2, SEL_3 });
     }
 
     private void paint() {
         for (int i = 0; i < rows.length; i++) {
-            rows[i].setBackgroundColor(i == sel ? Color.rgb(200, 90, 20) : Color.TRANSPARENT);
-            rows[i].setTextColor(i == sel ? Color.WHITE : Color.rgb(210, 210, 210));
+            boolean on = i == sel;
+            cells[i].setBackgroundDrawable(on ? selBar() : null);
+            tops[i].setBackgroundColor(on ? SEL_TOP : Color.TRANSPARENT);
+            rows[i].setTextColor(TEXT);
         }
     }
 
@@ -125,21 +285,66 @@ public class ModsActivity extends Activity {
 
     private void choose() {
         if (CMDS[sel] == null) { finish(); return; }
-        if ("about".equals(CMDS[sel])) { out.setText(CREDITS); return; }
+        if ("about".equals(CMDS[sel])) { paneTitle.setText("ABOUT"); html(CREDITS); return; }
         if (busy) return;
         busy = true;
-        out.setText("Running \"" + ITEMS[sel] + "\" ...\n");
+        running = TITLE[sel].toUpperCase();
+        paneTitle.setText(running + "  ·  WORKING");
+        out.setText("");
         new Thread(new Job(this, CMDS[sel])).start();
+    }
+
+    void showGuide() {
+        paneTitle.setText("SETUP GUIDE");
+        html(GUIDE);
+    }
+
+    private void html(String markup) {
+        out.setTypeface(Typeface.SANS_SERIF);
+        out.setTextSize(12);
+        out.setText(Html.fromHtml(markup));
+        scroll.fullScroll(ScrollView.FOCUS_UP);
     }
 
     void done(final String text) {
         runOnUiThread(new Show(this, text));
     }
 
-    void show(String text) {
-        out.setText(text);
+    /** The installer's own output: monospace, so its columns line up. */
+    void show(String body) {
+        out.setTypeface(Typeface.MONOSPACE);
+        out.setTextSize(11);
+        out.setText(body);
         scroll.fullScroll(ScrollView.FOCUS_UP);
+        if (busy) {
+            boolean ok = body.indexOf("A6KMODS-FAIL") < 0;
+            paneTitle.setText(running + (ok ? "  ·  DONE" : "  ·  FAILED"));
+            status(body);
+            /* install and revert print no state block, so set the line from the result itself */
+            if (ok && body.indexOf("A6KMODS-OK installed") >= 0)
+                state.setText("MODS ON  ·  LOOK OFF");
+            else if (ok && body.indexOf("A6KMODS-OK reverted") >= 0)
+                state.setText("MODS OFF  ·  LOOK —");
+        }
         busy = false;
+    }
+
+    /** Keep the band in step with what the installer just reported. */
+    private void status(String body) {
+        String mods = value(body, "Mods menu: "), look = value(body, "Look: ");
+        if (mods == null && look == null) return;
+        if (mods != null) mods = mods.startsWith("installed") ? "ON" : "OFF";
+        state.setText("MODS " + (mods == null ? "?" : mods)
+                    + "  ·  LOOK " + (look == null || "-".equals(look) ? "—" : look.toUpperCase()));
+    }
+
+    private static String value(String body, String key) {
+        int i = body.indexOf(key);
+        if (i < 0) return null;
+        int e = body.indexOf('\n', i);
+        String v = (e < 0 ? body.substring(i + key.length()) : body.substring(i + key.length(), e)).trim();
+        int p = v.indexOf(" (");
+        return p > 0 ? v.substring(0, p) : v;
     }
 
     /** Copies assets/a6kmods into the app files folder and makes it executable. */
