@@ -60,7 +60,8 @@ compiler had auto-vectorised a `memset`.
 ## Tested
 
 The emulator results below describe the original telnet-based version. Standalone v0.2.0
-validation is recorded in `docs/standalone-test.md`.
+validation is recorded in `docs/standalone-test.md`, and an independent re-validation of the
+standalone build, with the safety evidence, in `docs/standalone-safety-check.md`.
 
 
 - **Emulator:** A6K Emulator, `sony-a6000` 3.21, on a NAND clone, 2026-12-01.

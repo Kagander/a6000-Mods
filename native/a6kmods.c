@@ -158,14 +158,32 @@ static void add(const char *name, uint32_t addr, const void *orig, const void *n
 }
 static uint8_t ZERO[4096];
 
-static void rollback(void)
+/* Puts back every region whose write was started, newest first. A region that still holds its
+ * original bytes is left alone; anything else is restored, a partially written region included.
+ * Returns the number of regions that could not be put back. */
+static int rollback(void)
 {
+    int bad = 0;
     for (int i = NR - 1; i >= 0; i--) {
         if (!R[i].done) continue;
         uint8_t *live = malloc(R[i].len); rd(R[i].addr, live, R[i].len);
-        if (!memcmp(live, R[i].neu, R[i].len)) wr(R[i].addr, R[i].orig, R[i].len);
-        printf("  rolled back %s\n", R[i].name); free(live);
+        if (memcmp(live, R[i].orig, R[i].len)) {
+            if (!wr(R[i].addr, R[i].orig, R[i].len)) { printf("  ROLLBACK FAILED for %s\n", R[i].name); bad++; }
+            else {
+                rd(R[i].addr, live, R[i].len);
+                if (memcmp(live, R[i].orig, R[i].len)) { printf("  ROLLBACK of %s did not verify\n", R[i].name); bad++; }
+                else printf("  rolled back %s\n", R[i].name);
+            }
+        }
+        free(live);
     }
+    return bad;
+}
+
+/* roll back, then say in die()'s message whether the camera was left clean */
+static const char *rb_note(void)
+{
+    return rollback() ? "; ROLLBACK INCOMPLETE, power the camera off" : "; rolled back";
 }
 
 static void apply_regions(const char *tag)
@@ -178,10 +196,10 @@ static void apply_regions(const char *tag)
     printf("%s: precheck ok (%d regions)\n", tag, NR);
     for (int i = 0; i < NR; i++) {
         uint8_t *back = malloc(R[i].len);
-        if (!wr(R[i].addr, R[i].neu, R[i].len)) { rollback(); die("%s: write %s failed", tag, R[i].name); }
-        R[i].done = 1;
+        R[i].done = 1;         /* before the write: a short write must still be rolled back */
+        if (!wr(R[i].addr, R[i].neu, R[i].len)) die("%s: write %s failed%s", tag, R[i].name, rb_note());
         rd(R[i].addr, back, R[i].len);
-        if (memcmp(back, R[i].neu, R[i].len)) { rollback(); die("%s: read-back of %s differs", tag, R[i].name); }
+        if (memcmp(back, R[i].neu, R[i].len)) die("%s: read-back of %s differs%s", tag, R[i].name, rb_note());
         free(back);
         printf("  wrote %s\n", R[i].name);
     }
@@ -370,9 +388,12 @@ static void revert(void)
     if (lk[0] == LOOK_MAGIC && lk[1] != LV_OFF) die("Look is not Off: set MENU > Look > Off first");
     /* PhotonBin: hook first */
     uint8_t h[8]; rd(LIBS[L_MPR].base + PB_HOOK_OFF, h, 8);
+    int had_pb = (rd32(mpd + PB_STATE_OFF) == PB_MAGIC) || (h[0] == 0xdf && h[1] == 0xf8);
     if (h[0] == 0xdf && h[1] == 0xf8) restore(LIBS[L_MPR].base + PB_HOOK_OFF, PB_HOOK_ORIG, h, 8, "pb_hook");
     /* menu: page, slots, labels, state */
     uint32_t st[16]; rd(obj + STATE_OFF, st, 64);
+    /* Note both before the state is zeroed: they decide what may be cleared below. */
+    int had_mm = (st[0] == MM_MAGIC) || (lk[0] == LOOK_MAGIC);
     if (st[0] == MM_MAGIC) {
         uint32_t page = vu + PAGE_OFF, kids = vu + st[14], cnt = st[15], live_kids = rd32(page + 4);
         if (live_kids == obj + NODES_OFF + PK_OFF) {
@@ -391,13 +412,23 @@ static void revert(void)
         }
         restore(obj + STATE_OFF, ZERO, NULL, 64, "state");
     }
-    sleep(2);                  /* let any thread leave the code before it is cleared */
-    if (!wr(mpd + LOOK_OFF, ZERO, LOOK_SIZE) || !wr(mpd + TABLES_OFF, ZERO, sizeof TABLES)) die("clear look/tables");
-    if (!wr(obj + NODES_OFF, ZERO, NODES_END - NODES_OFF)) die("clear nodes");
-    if (!wr(LIBS[L_PTP].base + CAVE_OFF, ZERO, CAVE_END - CAVE_OFF)) die("clear menu code");
-    if (!wr(LIBS[L_HAPI].base + PB_CAVE_OFF, ZERO, PB_CAVE_END - PB_CAVE_OFF)) die("clear PhotonBin code");
-    if (!wr(mpd + PB_STATE_OFF, ZERO, 64)) die("clear PhotonBin state");
-    printf("  cleared code and data\nA6KMODS-OK reverted im.elf pid %d\n", g_pid);
+    /* Clear only what this installer put there. The library tails and the .bss area the payloads
+     * live in are not ours by right: without our state magic another tool may be using them, and
+     * zeroing them would break it. */
+    if (had_mm || had_pb) sleep(2);   /* let any thread leave the code before it is cleared */
+    if (had_mm) {
+        if (!wr(mpd + LOOK_OFF, ZERO, LOOK_SIZE) || !wr(mpd + TABLES_OFF, ZERO, sizeof TABLES)) die("clear look/tables");
+        if (!wr(obj + NODES_OFF, ZERO, NODES_END - NODES_OFF)) die("clear nodes");
+        if (!wr(LIBS[L_PTP].base + CAVE_OFF, ZERO, CAVE_END - CAVE_OFF)) die("clear menu code");
+        printf("  cleared menu code and data\n");
+    }
+    if (had_pb) {
+        if (!wr(LIBS[L_HAPI].base + PB_CAVE_OFF, ZERO, PB_CAVE_END - PB_CAVE_OFF)) die("clear PhotonBin code");
+        if (!wr(mpd + PB_STATE_OFF, ZERO, 64)) die("clear PhotonBin state");
+        printf("  cleared PhotonBin code and state\n");
+    }
+    if (!had_mm && !had_pb) printf("  nothing of ours was installed; left everything alone\n");
+    printf("A6KMODS-OK reverted im.elf pid %d\n", g_pid);
 }
 
 int main(int argc, char **argv)
