@@ -15,10 +15,11 @@ This app only runs their installer on the camera itself.
 
 ## How it works
 
-- **No root of its own.** Android apps on the camera run as ordinary users, so the app has no root.
-  It unpacks the bundled native installer (`a6kmods`, a static ARMv7 program) into its files folder
-  and runs it through **OpenMemories-Tweak's root telnet service on 127.0.0.1:23**. No Wi-Fi or
-  computer is involved; the connection stays inside the camera.
+- **Standalone privileged execution.** The app bundles a small JNI bridge adapted from
+  OpenMemories-Platform's MIT-licensed `api/shell.c`, the same Sony IPC shell API used by
+  OpenMemories-Tweak. It asks the camera's privileged shell to run the bundled installer
+  directly, collecting output and its exit code in an app-owned file. No companion app,
+  telnet service, Wi-Fi, or network permission is needed.
 - **The installer** is a C port of `mm_install.py` and `pb_install.py`. It finds im.elf and this
   boot's library addresses in `/proc/<pid>/maps`, then checks every region against its expected
   original bytes, writes it through `/proc/<pid>/mem`, reads it back, and rolls everything back on
@@ -34,12 +35,11 @@ This app only runs their installer on the camera itself.
 1. Install the app once:
    `sudo pmca-console.py install -f A6KMods.apk` (Sony-PMCA-RE; `sudo` on macOS in Mass Storage mode).
 2. After each power-on:
-   1. In **OpenMemories: Tweak** > Developer, switch on **Telnet**. Wi-Fi is not needed for this.
-   2. MENU > Application > Application List > **A6K Mods** > **Install mods** (up/down to move,
+   1. MENU > Application > Application List > **A6K Mods** > **Install mods** (up/down to move,
       **shutter** to choose).
-   3. Quit with MENU, then **half-press the shutter**. The camera comes back from an app in Playback
+   2. Quit with MENU, then **half-press the shutter**. The camera comes back from an app in Playback
       mode, and that mode's menu has no new rows.
-   4. MENU > Setup (toolbox) > **page 6**: PerfFix, Look, PhotonBin 6MP.
+   3. MENU > Setup (toolbox) > **page 6**: PerfFix, Look, PhotonBin 6MP.
 3. Remove: set Look to Off, then A6K Mods > **Remove mods**, or switch the camera off.
 
 The centre button is not used, because on a camera it also reaches the camera's own UI.
@@ -59,6 +59,10 @@ compiler had auto-vectorised a `memset`.
 
 ## Tested
 
+The emulator results below describe the original telnet-based version. Standalone v0.2.0
+validation is recorded in `docs/standalone-test.md`.
+
+
 - **Emulator:** A6K Emulator, `sony-a6000` 3.21, on a NAND clone, 2026-12-01.
   - The APK was installed with Sony-PMCA-RE over the virtual USB cable.
   - A root busybox `telnetd` on port 23 stood in for Tweak's service.
@@ -75,8 +79,8 @@ compiler had auto-vectorised a `memset`.
 ## Credits and licences
 
 - **OpenMemories-Tweak** by ma1co, MIT (2016), [github.com/ma1co/OpenMemories-Tweak](https://github.com/ma1co/OpenMemories-Tweak).
-  This app uses the telnet service that Tweak's Developer tab starts. Tweak's licence text is kept in `LICENSE-OpenMemories-Tweak.txt`.
-- **OpenMemories-Platform** by ma1co, MIT, [github.com/ma1co/OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform). Its licence is MIT as stated on its GitHub page; the full text is in its repository.
+  Its shell API usage provided the reference for standalone execution. Tweak's licence text is kept in `LICENSE-OpenMemories-Tweak.txt`.
+- **OpenMemories-Platform** by ma1co, MIT, [github.com/ma1co/OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform). The Sony IPC shell bridge is adapted from its MIT-licensed `api/shell.c`; the full licence is in `LICENSE-OpenMemories-Platform.txt`.
 - **bionz-x-research** by ivica00, MIT, [github.com/ivica00/bionz-x-research](https://github.com/ivica00/bionz-x-research): PhotonBin 6MP, the Classic Chrome curve and matrix, and the Mods menu design.
 - **ISP look kit** by voxivoid, [github.com/voxivoid/a6000-qemu](https://github.com/voxivoid/a6000-qemu): LogC3, S-Log2 and Black & White ISP addresses and generators.
 - **Sony-PMCA-RE** by ma1co, used to install the app.

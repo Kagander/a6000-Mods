@@ -5,3 +5,4 @@ assets/
 native/a6kmods
 native/a6kmods.dbg
 __pycache__/
+native/liba6kshell.so

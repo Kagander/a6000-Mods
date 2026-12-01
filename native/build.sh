@@ -22,3 +22,9 @@ if "$OBJDUMP" -d "$here/a6kmods.dbg" | grep -E '\b(vld[1-4]|vst[1-4]|vmov\.i[0-9
   echo "NEON instructions in a6kmods" >&2; exit 1
 fi
 file "$here/a6kmods"; ls -l "$here/a6kmods"
+
+"${X[@]}" "$TC/clang" -target armv7-none-linux-androideabi -march=armv7-a -mthumb -mfloat-abi=softfp -mfpu=vfpv3-d16 -fno-vectorize -fno-slp-vectorize \
+  -gcc-toolchain "$GCC" --sysroot="$NDK/platforms/android-$API/arch-arm" \
+  -isystem "$NDK/sysroot/usr/include" -isystem "$NDK/sysroot/usr/include/arm-linux-androideabi" \
+  -D__ANDROID_API__=$API -shared -fPIC -Os -Wall -Wextra -Werror \
+  -o "$here/liba6kshell.so" "$here/shell_jni.c" -ldl

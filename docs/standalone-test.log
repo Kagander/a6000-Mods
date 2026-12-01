@@ -1,0 +1,88 @@
+uid=10017
+COMMAND status
+a6kmods (ILCE-6000 3.21): im.elf pid 147, libObj 0x59f2000, libmpr 0x6ad5000, viewUnified2 0x15afc000
+im.elf pid 147
+Mods menu: not installed
+Look: -
+PhotonBin: not installed
+PhotonBin hook: stock
+  slot get   stock
+  slot gray  stock
+  slot vgray stock
+  slot inval stock
+  slot set   stock
+A6KMODS-OK status
+
+COMMAND install
+a6kmods (ILCE-6000 3.21): im.elf pid 147, libObj 0x59f2000, libmpr 0x6ad5000, viewUnified2 0x15afc000
+install: precheck ok (20 regions)
+  wrote state
+  wrote look
+  wrote tables
+  wrote cave
+  wrote nodes
+  wrote PerfFix
+  wrote Look
+  wrote LogC3
+  wrote Classic Chrome
+  wrote PhotonBin 6MP
+  wrote get
+  wrote gray
+  wrote vgray
+  wrote inval
+  wrote set
+  wrote page_kids
+  wrote page_cnt
+  wrote pb_state
+  wrote pb_cave
+  wrote pb_hook
+A6KMODS-OK installed into im.elf pid 147
+
+COMMAND status
+a6kmods (ILCE-6000 3.21): im.elf pid 147, libObj 0x59f2000, libmpr 0x6ad5000, viewUnified2 0x15afc000
+im.elf pid 147
+Mods menu: installed (PerfFix row Off, set calls 0)
+Look: Off (err 0, calls 0)
+PhotonBin: Off (shots binned 0, skipped 0, last skip 0)
+PhotonBin hook: installed
+  slot get   ours
+  slot gray  ours
+  slot vgray ours
+  slot inval ours
+  slot set   ours
+A6KMODS-OK status
+
+COMMAND revert
+a6kmods (ILCE-6000 3.21): im.elf pid 147, libObj 0x59f2000, libmpr 0x6ad5000, viewUnified2 0x15afc000
+  restored pb_hook
+  restored page_cnt
+  restored page_kids
+  restored get
+  restored gray
+  restored vgray
+  restored inval
+  restored set
+  restored PerfFix
+  restored Look
+  restored LogC3
+  restored Classic Chrome
+  restored PhotonBin 6MP
+  restored state
+  cleared code and data
+A6KMODS-OK reverted im.elf pid 147
+
+COMMAND status
+a6kmods (ILCE-6000 3.21): im.elf pid 147, libObj 0x59f2000, libmpr 0x6ad5000, viewUnified2 0x15afc000
+im.elf pid 147
+Mods menu: not installed
+Look: -
+PhotonBin: not installed
+PhotonBin hook: stock
+  slot get   stock
+  slot gray  stock
+  slot vgray stock
+  slot inval stock
+  slot set   stock
+A6KMODS-OK status
+
+PASS

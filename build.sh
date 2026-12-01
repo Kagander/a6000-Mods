@@ -34,10 +34,12 @@ bad=$(for c in $(find build/classes -name '*.class'); do
 echo "== 5/7 dex (d8) =="
 find build/classes -name '*.class' > build/classes.txt
 java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --min-api "$MINSDK" --lib "$JAR" --output build/dex @build/classes.txt
+mkdir -p build/apk/lib/armeabi
+cp native/liba6kshell.so build/apk/lib/armeabi/
 echo "== 6/7 package =="
 cp build/app.ap_ build/unsigned.apk
 cp build/dex/classes.dex build/apk/
-( cd build/apk && "$BT/aapt" add -f ../unsigned.apk classes.dex >/dev/null )
+( cd build/apk && "$BT/aapt" add -f ../unsigned.apk classes.dex lib/armeabi/liba6kshell.so >/dev/null )
 echo "== 7/7 align + sign =="
 [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
   -alias a6kmods -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=A6K Mods, O=Local" 2>/dev/null

@@ -1,0 +1,1 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.a6kmods.test"><uses-sdk android:minSdkVersion="9"/><application android:label="Standalone Test"/><instrumentation android:name=".StandaloneTest" android:targetPackage="com.a6kmods"/></manifest>
