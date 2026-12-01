@@ -1,19 +1,20 @@
-# Notice
+# Notices
 
-A6K Mods is MIT licensed (see [`LICENSE`](LICENSE)). It builds on, and redistributes
-nothing from, the following MIT-licensed projects; their own licence texts are kept in
-this repository:
+a6000 Mods is released under the MIT License (see [LICENSE](LICENSE)).
 
-| Project | Author | Licence text |
-| --- | --- | --- |
-| [OpenMemories-Tweak](https://github.com/ma1co/OpenMemories-Tweak) | ma1co | [LICENSE-OpenMemories-Tweak.txt](LICENSE-OpenMemories-Tweak.txt) |
-| [OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform) | ma1co | [LICENSE-OpenMemories-Platform.txt](LICENSE-OpenMemories-Platform.txt) |
-| [bionz-x-research](https://github.com/ivica00/bionz-x-research) | ivica00 | MIT, upstream |
-| [a6000-qemu ISP look kit](https://github.com/voxivoid/a6000-qemu) | voxivoid | upstream |
+## Third-party work
 
-The **Mods menu, PhotonBin 6MP and the Classic Chrome curve and matrix are ivica00's work**
-from bionz-x-research. This project ports their installer to run on the camera itself.
+| Project | Author | License | Used for |
+| --- | --- | --- | --- |
+| [bionz-x-research](https://github.com/ivica00/bionz-x-research) | ivica00 | MIT | Original PhotonBin 6MP, Classic Chrome recipe and Mods menu, which the a6000 ports derive from |
+| [a6000 ISP look kit](https://github.com/voxivoid/a6000-qemu) | voxivoid | See upstream | LogC3, S-Log2 and Black & White looks, ISP addresses |
+| [OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform) | ma1co | MIT, [text](LICENSE-OpenMemories-Platform.txt) | Sony IPC shell API; `native/shell_jni.c` is adapted from `api/shell.c` |
+| [OpenMemories-Tweak](https://github.com/ma1co/OpenMemories-Tweak) | ma1co | MIT, [text](LICENSE-OpenMemories-Tweak.txt) | Reference for the shell API usage |
 
-"Sony", "α", "ILCE" and "BIONZ" are trademarks of their respective owners. This project is
-not affiliated with, endorsed or sponsored by Sony Group Corporation. It contains no Sony
-firmware, binaries or device dumps.
+The a6000 ports of the mods, the app and the native installer are by Kagander.
+
+## Trademarks
+
+Sony, α, ILCE and BIONZ are trademarks of their respective owners. This project is not
+affiliated with or endorsed by Sony Group Corporation and contains no Sony firmware, binaries or
+device dumps.

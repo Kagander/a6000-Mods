@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds A6KMods.apk (PlayMemories camera app for the ILCE-6000, Android 2.3.7).
+# Builds a6000-mods.apk (PlayMemories camera app for the ILCE-6000, Android 2.3.7).
 # Stages: payloads -> native/payloads.h -> native/a6kmods -> aapt -> javac -> d8 -> zipalign -> apksigner (v1).
 # Toolchain: the a6k-gba toolchain folder (NDK r16b, build-tools, android.jar), or set TC.
 set -euo pipefail
@@ -10,7 +10,7 @@ JAR="${PLATFORM_JAR:-$TC/platform/android.jar}"
 export ANDROID_NDK="${ANDROID_NDK:-$TC/android-ndk-r16b}"
 export LLVM_BIN="${LLVM_BIN:-/opt/homebrew/opt/llvm/bin}" LD_LLD="${LD_LLD:-/opt/homebrew/bin/ld.lld}"
 MINSDK=9
-OUT=A6KMods.apk
+OUT=a6000-mods.apk
 [ -x "$BT/aapt" ] || { echo "ERROR: build-tools not found at $BT"; exit 1; }
 command -v javac >/dev/null || { echo "ERROR: no javac"; exit 1; }
 
@@ -42,7 +42,7 @@ cp build/dex/classes.dex build/apk/
 ( cd build/apk && "$BT/aapt" add -f ../unsigned.apk classes.dex lib/armeabi/liba6kshell.so >/dev/null )
 echo "== 7/7 align + sign =="
 [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
-  -alias a6kmods -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=A6K Mods, O=Local" 2>/dev/null
+  -alias a6kmods -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=a6000 Mods, O=Local" 2>/dev/null
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
 # v1 only, SHA-1 digests (min-sdk 9): Android 2.3 cannot verify SHA-256 JAR signatures
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \

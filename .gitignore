@@ -1,8 +1,9 @@
 build/
-A6KMods.apk
+a6000-mods.apk
 debug.keystore
 assets/
 native/a6kmods
 native/a6kmods.dbg
 __pycache__/
 native/liba6kshell.so
+.DS_Store

@@ -1,96 +1,180 @@
-# A6K Mods — camera app for the Sony a6000 (ILCE-6000, firmware 3.21)
+# a6000 Mods
 
-A PlayMemories camera app that installs, checks and removes the a6000 **Mods menu**, without a
-computer:
+A camera app for the Sony a6000 (ILCE-6000, firmware 3.21) that installs, checks and removes a
+**Mods menu** from the camera itself.
 
-- **Look:** Off / LogC3 / S-Log2 / Black & White / Classic Chrome, in the ISP.
-- **PhotonBin 6MP:** 2x2-binned 6 MP RAW.
-- **PerfFix:** a test row.
+<p>
+  <img src="docs/app_list.png" width="32%" alt="a6000 Mods in the camera's application list">
+  <img src="docs/app_home.png" width="32%" alt="Home screen">
+  <img src="docs/app_install.png" width="32%" alt="Installing the mods">
+</p>
 
-No computer, no USB cable, no telnet, no OpenMemories-Tweak and no network permission: the app
-asks the camera's own privileged shell to run the bundled installer. It writes RAM only, so a
-power cycle always puts the camera back to stock.
+## Features
 
-The mods themselves are the work of **ivica00** and come from
-[bionz-x-research `mods/a6000/`](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000)
-(MIT). This app only runs their installer on the camera itself.
+| Mod | What it does |
+| --- | --- |
+| **Look** | Off / LogC3 / S-Log2 / Black & White / Classic Chrome, applied in the ISP |
+| **PhotonBin 6MP** | 2x2-binned 6 MP RAW |
+| **PerfFix** | Test row |
 
-![The app on the emulated camera](docs/app_home.png) ![After "Install mods"](docs/app_install.png)
+- Runs on the camera. A computer is needed once, to install the app.
+- Needs no OpenMemories-Tweak, telnet or Wi-Fi, and requests no Android permissions.
+- Writes RAM only. Nothing is written to flash, and a power cycle restores the stock state.
 
-## How it works
+## Status
 
-- **Standalone privileged execution.** The app bundles a small JNI bridge adapted from
-  OpenMemories-Platform's MIT-licensed `api/shell.c`, the same Sony IPC shell API used by
-  OpenMemories-Tweak. It asks the camera's privileged shell to run the bundled installer
-  directly, collecting output and its exit code in an app-owned file. No companion app,
-  telnet service, Wi-Fi, or network permission is needed.
-- **The installer** is a C port of `mm_install.py` and `pb_install.py`. It finds im.elf and this
-  boot's library addresses in `/proc/<pid>/maps`, then checks every region against its expected
-  original bytes, writes it through `/proc/<pid>/mem`, reads it back, and rolls everything back on
-  any failure. It writes RAM only: a power cycle is stock.
-- **Payloads without a computer.** On a computer the payloads are relinked for each boot. Here
-  `tools/gen_payloads.py` links each payload once per library with that library's base moved,
-  records every word (and every Thumb-2 MOVW/MOVT pair) that moves with it, and stops if anything
-  else changes. `tools/check_relocs.py` proves that the relocated blobs equal direct links at several
-  real and odd base sets.
+The mods are verified on a real a6000 with the Python installers in
+[bionz-x-research](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000). This app
+and its native installer have been tested on an emulated ILCE-6000 running firmware 3.21
+([docs/TESTING.md](docs/TESTING.md)) and **not yet on a real camera**. Use it at your own risk.
 
-## Using it
+## Installation
 
-1. Install the app once:
-   `sudo pmca-console.py install -f A6KMods.apk` (Sony-PMCA-RE; `sudo` on macOS in Mass Storage mode).
-2. After each power-on:
-   1. MENU > Application > Application List > **A6K Mods** > **Install mods** (up/down to move,
-      **shutter** to choose).
-   2. Quit with MENU, then **half-press the shutter**. The camera comes back from an app in Playback
-      mode, and that mode's menu has no new rows.
-   3. MENU > Setup (toolbox) > **page 6**: PerfFix, Look, PhotonBin 6MP.
-3. Remove: set Look to Off, then A6K Mods > **Remove mods**, or switch the camera off.
+Installing takes about five minutes and is done once. The app is copied to the camera over USB
+with [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE), a free tool for Sony cameras that
+support PlayMemories Camera Apps.
+
+### What you need
+
+- A Sony a6000 (ILCE-6000) on firmware **3.21**. Check it under MENU > Setup > Version. The
+  installer checks the camera's original code before it changes anything and stops if it does
+  not match, so other firmware versions are refused rather than damaged.
+- A micro-USB cable that carries data. Many cables supplied with chargers only carry power.
+- A computer running Windows, macOS or Linux.
+- `a6000-mods.apk`, from this repository's
+  [Releases](https://github.com/Kagander/a6000-Mods/releases) page or built from source
+  ([Building](#building)).
+
+### 1. Connect the camera
+
+1. On the camera, set MENU > Setup > USB Connection to **Mass Storage**.
+2. Connect the camera to the computer and switch it on.
+3. Close any program that may open the camera, such as a photo importer or a cloud sync client.
+
+### 2. Copy the app to the camera
+
+Download Sony-PMCA-RE from its
+[latest release](https://github.com/ma1co/Sony-PMCA-RE/releases/latest), put it in the same folder
+as `a6000-mods.apk`, and run the command for your system from that folder.
+
+**Windows**
+
+Download `pmca-console-<version>-win.exe`. Open the folder in File Explorer, type `cmd` in the
+address bar and press Enter, then run:
+
+```bat
+pmca-console-<version>-win.exe install -f a6000-mods.apk
+```
+
+No extra driver is needed.
+
+**macOS**
+
+Download `pmca-console-<version>-osx` and install Sony's
+[Camera Driver](https://support.d-imaging.sony.co.jp/mac/driver/11/ja/), which Sony-PMCA-RE needs
+for Mass Storage mode. Open Terminal in the download folder and run:
+
+```sh
+chmod +x pmca-console-<version>-osx
+sudo ./pmca-console-<version>-osx install -f a6000-mods.apk
+```
+
+If macOS refuses to open the file, allow it under System Settings > Privacy & Security.
+
+**Linux**
+
+Sony-PMCA-RE runs from source with Python 3:
+
+```sh
+git clone https://github.com/ma1co/Sony-PMCA-RE.git
+cd Sony-PMCA-RE
+pip install -r requirements.txt
+sudo ./pmca-console.py install -f /path/to/a6000-mods.apk
+```
+
+Replace `<version>` with the version in the file name you downloaded. On Windows and macOS the
+graphical `pmca-gui` from the same release page can install an APK file as well.
+
+### 3. Check that it worked
+
+The tool reports when the installation has finished. Disconnect the camera and open
+MENU > Application > Application List: **a6000 Mods** is now in the list.
+
+### Troubleshooting
+
+- **The camera is not found.** Try another cable, confirm USB Connection is set to Mass Storage,
+  and close programs that access the camera. On macOS, check that Sony's Camera Driver is
+  installed.
+- **The app is not in the list.** Run the install command again and wait for it to finish before
+  unplugging.
+- **Removing the app.** Use Application Management in the camera's Application List.
+
+## Usage
+
+The mods live in RAM, so install them after each power-on:
+
+1. MENU > Application > Application List > **a6000 Mods** > **Install mods**. Up/down moves and
+   the **shutter** selects.
+2. Quit with MENU, then **half-press the shutter**. The camera returns from an app in Playback
+   mode, and that mode's menu does not show the new rows.
+3. MENU > Setup (toolbox) > **page 6** now has PerfFix, Look and PhotonBin 6MP.
+
+To remove the mods, set Look to Off and choose **Remove mods**, or switch the camera off.
 
 The centre button is not used, because on a camera it also reaches the camera's own UI.
 
+## How it works
+
+- **Privileged execution.** A small JNI bridge, adapted from OpenMemories-Platform's
+  `api/shell.c`, asks the camera's privileged shell to run the bundled installer over Sony IPC.
+  The installer's output and exit code come back through a file the app owns.
+- **Installer.** `native/a6kmods.c` is a C port of the Python installers. It finds `im.elf` and
+  this boot's library addresses in `/proc/<pid>/maps`, checks every region against its expected
+  original bytes, writes through `/proc/<pid>/mem`, reads each write back, and rolls everything
+  back on any failure.
+- **Payloads.** On a computer the payloads are relinked for every boot. Here
+  `tools/gen_payloads.py` links each payload once per library with that library's base moved and
+  records every word, and every Thumb-2 MOVW/MOVT pair, that moves with it. The installer
+  relocates the payloads on the camera. `tools/check_relocs.py` checks that the relocated blobs
+  equal direct links at several base sets.
+
 ## Building
 
-Uses the a6k-gba toolchain folder (NDK r16b, build-tools, android.jar; set `TC` otherwise), plus
-Homebrew LLVM (`clang`, `ld.lld`, `llvm-objdump`) and a JDK.
+Requirements: Android NDK r16b, Android build-tools, a platform `android.jar`, LLVM (`clang`,
+`ld.lld`, `llvm-objdump`) and a JDK. The toolchain is looked up under `~/Documents/a6k-gba/toolchain`;
+set `TC`, or `ANDROID_NDK`, `BUILD_TOOLS` and `PLATFORM_JAR` individually, to use another location.
 
 ```sh
-./build.sh        # payloads -> relocation tables -> native/a6kmods -> A6KMods.apk
+./build.sh        # payloads -> relocation tables -> native installer -> a6000-mods.apk
 ```
 
-The native build refuses any NEON instruction. On this camera an Advanced SIMD instruction in user
-space raised an illegal instruction, and Sony's exception monitor then halted the system. The
-compiler had auto-vectorised a `memset`.
+The native build rejects any NEON instruction. On this camera an Advanced SIMD instruction in
+user space raises an illegal-instruction fault, and Sony's exception monitor then halts the
+system.
 
-## Tested
+## Testing
 
-The emulator results below describe the original telnet-based version. Standalone v0.2.0
-validation is recorded in `docs/standalone-test.md`, and an independent re-validation of the
-standalone build, with the safety evidence, in `docs/standalone-safety-check.md`.
+Test coverage, results and known gaps are in [docs/TESTING.md](docs/TESTING.md). The
+instrumentation test that drives the app's own install path is in `tests/standalone/`.
 
+## Credits
 
-- **Emulator:** A6K Emulator, `sony-a6000` 3.21, on a NAND clone, 2026-12-01.
-  - The APK was installed with Sony-PMCA-RE over the virtual USB cable.
-  - A root busybox `telnetd` on port 23 stood in for Tweak's service.
-  - From the app: **Install mods** wrote all 20 regions, and the three rows appeared in the
-    shooting-mode menu.
-  - PhotonBin binned a shot: a 12,320,768 B ARW.
-  - **Remove mods** restored everything; **Status** then showed everything stock.
-  - With telnet stopped, the app shows "switch on Telnet in Tweak".
-- **Native installer from a shell:** the probe's addresses equal the Python installer's for the same
-  boot. Install, LogC3, a PhotonBin shot and revert all worked.
-- **Not tested yet on a real camera.** The mods are verified on a real a6000 with the Python
-  installers, but this app and its native installer are not.
+- **a6000 ports and this app:** [Kagander](https://github.com/Kagander). The Mods menu rows and
+  PhotonBin 6MP were ported to the ILCE-6000 3.21 for this project; the ports are also upstream
+  in bionz-x-research [`mods/a6000/`](https://github.com/ivica00/bionz-x-research/tree/main/mods/a6000).
+- **[bionz-x-research](https://github.com/ivica00/bionz-x-research)** by ivica00 (MIT): the
+  BIONZ X research this builds on and the original mods for other bodies, including PhotonBin 6MP,
+  the Classic Chrome recipe and the Mods menu.
+- **a6000 ISP look kit** by [voxivoid](https://github.com/voxivoid/a6000-qemu): the LogC3,
+  S-Log2 and Black & White looks and the ISP addresses they use.
+- **[OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform)** and
+  **[OpenMemories-Tweak](https://github.com/ma1co/OpenMemories-Tweak)** by ma1co (MIT): the Sony
+  IPC shell API. The JNI bridge is adapted from `api/shell.c`.
+- **[Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE)** by ma1co: installs the app.
 
-## Licence
+## License
 
-MIT, see [`LICENSE`](LICENSE). The projects this builds on are MIT too; [`NOTICE.md`](NOTICE.md)
-lists them and what each one contributed.
+MIT, see [LICENSE](LICENSE). Third-party notices are in [NOTICE.md](NOTICE.md).
 
-## Credits and licences
-
-- **OpenMemories-Tweak** by ma1co, MIT (2016), [github.com/ma1co/OpenMemories-Tweak](https://github.com/ma1co/OpenMemories-Tweak).
-  Its shell API usage provided the reference for standalone execution. Tweak's licence text is kept in `LICENSE-OpenMemories-Tweak.txt`.
-- **OpenMemories-Platform** by ma1co, MIT, [github.com/ma1co/OpenMemories-Platform](https://github.com/ma1co/OpenMemories-Platform). The Sony IPC shell bridge is adapted from its MIT-licensed `api/shell.c`; the full licence is in `LICENSE-OpenMemories-Platform.txt`.
-- **bionz-x-research** by ivica00, MIT, [github.com/ivica00/bionz-x-research](https://github.com/ivica00/bionz-x-research): PhotonBin 6MP, the Classic Chrome curve and matrix, and the Mods menu design.
-- **ISP look kit** by voxivoid, [github.com/voxivoid/a6000-qemu](https://github.com/voxivoid/a6000-qemu): LogC3, S-Log2 and Black & White ISP addresses and generators.
-- **Sony-PMCA-RE** by ma1co, used to install the app.
+This project is not affiliated with or endorsed by Sony. It contains no Sony firmware, binaries
+or device dumps.

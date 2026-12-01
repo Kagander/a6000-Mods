@@ -21,7 +21,7 @@ import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
 
 /**
- * A6K Mods: installs, checks and removes the ILCE-6000 3.21 Mods menu (Look, PhotonBin 6MP,
+ * a6000 Mods: installs, checks and removes the ILCE-6000 3.21 Mods menu (Look, PhotonBin 6MP,
  * PerfFix test row) without a computer.
  *
  * Runs the bundled installer through Sony IPC, using the same shell API as
@@ -56,15 +56,10 @@ public class ModsActivity extends Activity {
     static final int SEL_3   = Color.rgb(0x77, 0x22, 0x00);
 
     static final String CREDITS =
-        "<b>SHELL API</b><br>OpenMemories-Tweak by ma1co (MIT, 2016)<br>"
-      + "github.com/ma1co/OpenMemories-Tweak<br><br>"
-      + "<b>NATIVE CODE</b><br>OpenMemories-Platform by ma1co (MIT)<br>"
-      + "github.com/ma1co/OpenMemories-Platform<br>"
-      + "The Sony IPC shell bridge is adapted from its api/shell.c.<br><br>"
-      + "<b>MODS</b><br>bionz-x-research by ivica00 (MIT)<br>"
-      + "github.com/ivica00/bionz-x-research<br>PhotonBin 6MP, Classic Chrome, the Mods menu design.<br><br>"
-      + "<b>ISP LOOKS</b><br>voxivoid, github.com/voxivoid/a6000-qemu<br>LogC3, S-Log2, Black &amp; White.<br><br>"
-      + "<b>INSTALLED WITH</b><br>Sony-PMCA-RE by ma1co.";
+        "<b>A6000 PORTS AND THIS APP</b><br>Kagander<br>github.com/Kagander/a6000-Mods<br><br>"
+      + "<b>ORIGINAL MODS</b><br>bionz-x-research by ivica00 (MIT)<br><br>"
+      + "<b>ISP LOOK KIT</b><br>voxivoid<br><br>"
+      + "<b>SHELL API AND INSTALL TOOL</b><br>OpenMemories and Sony-PMCA-RE by ma1co (MIT)";
 
     static final String GUIDE =
         "<b>POWER-ON</b><br>Choose \"Install mods\" after each power-on.<br><br>"

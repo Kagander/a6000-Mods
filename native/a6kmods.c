@@ -2,7 +2,7 @@
  * test row) and PhotonBin 6MP. A native port of mods/a6000/mods_menu/mm_install.py and
  * mods/a6000/photon_bin_6mp/pb_install.py: the same regions, the same checks.
  *
- *   a6kmods probe | install | status | revert       (run as root, e.g. from Tweak's telnet shell)
+ *   a6kmods probe | install | status | revert       (run as root; the app does so through Sony IPC)
  *
  * RAM-only: it writes im.elf's memory through /proc/<pid>/mem and nothing else. Every region is
  * checked against its expected original bytes first; each write is read back; any failure rolls
@@ -437,7 +437,7 @@ int main(int argc, char **argv)
     g_dbg = getenv("A6KMODS_DEBUG") != NULL;
     DBG("start");
     const char *cmd = argc > 1 ? argv[1] : "status";
-    if (geteuid() != 0) die("must run as root (e.g. from OpenMemories-Tweak's telnet shell)");
+    if (geteuid() != 0) die("must run as root");
     find_imelf();
     printf("a6kmods (ILCE-6000 3.21): im.elf pid %d, libObj %#x, libmpr %#x, viewUnified2 %#x\n",
            g_pid, LIBS[L_OBJ].base, LIBS[L_MPR].base, LIBS[L_VU].base);
